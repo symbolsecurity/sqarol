@@ -518,6 +518,62 @@ func TestCheck_WithOptions_ParkingOnly(t *testing.T) {
 	}
 }
 
+func TestCheck_WithOptions_EmailAuthOnly(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping network-dependent test in short mode")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	// Test with only EmailAuth option
+	check, err := sqarol.Check(ctx, "google.com", sqarol.WithEmailAuth())
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+
+	// Should NOT be registered
+	if check.IsRegistered {
+		t.Error("expected IsRegistered to be false when only WithEmailAuth option is used")
+	}
+
+	// Should NOT have A or MX records
+	if check.HasARecords {
+		t.Error("expected HasARecords to be false when DNS check is disabled")
+	}
+
+	if check.HasMXRecords {
+		t.Error("expected HasMXRecords to be false when MX check is disabled")
+	}
+
+	// Should have SPF (email auth check enabled)
+	if !check.HasSPFRecord {
+		t.Error("expected HasSPFRecord to be true when WithEmailAuth option is used")
+	}
+}
+
+func TestCheck_WithOptions_MXOnly_DoesNotEnableEmailAuth(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping network-dependent test in short mode")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	check, err := sqarol.Check(ctx, "google.com", sqarol.WithMX())
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+
+	if check.HasSPFRecord {
+		t.Error("expected HasSPFRecord to be false when email auth check is disabled")
+	}
+
+	if check.HasDMARCRecord {
+		t.Error("expected HasDMARCRecord to be false when email auth check is disabled")
+	}
+}
+
 func TestCheck_WithOptions_AllExplicit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping network-dependent test in short mode")
@@ -533,6 +589,7 @@ func TestCheck_WithOptions_AllExplicit(t *testing.T) {
 		sqarol.WithDNS(),
 		sqarol.WithMX(),
 		sqarol.WithParking(),
+		sqarol.WithEmailAuth(),
 	)
 	if err != nil {
 		t.Fatal("unexpected error:", err)
@@ -556,6 +613,10 @@ func TestCheck_WithOptions_AllExplicit(t *testing.T) {
 
 	if check.IsParked {
 		t.Error("expected google.com to not be parked")
+	}
+
+	if !check.HasSPFRecord {
+		t.Error("expected HasSPFRecord to be true")
 	}
 
 	// Compare with default behavior
