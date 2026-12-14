@@ -27,6 +27,11 @@ func Generate(domain string) ([]Variation, error) {
 	for _, g := range generators.All {
 		kind, variants := g(domain)
 		for _, variant := range variants {
+			// Drop any variant that is not a valid domain name, so callers
+			// never get a name that fails at DNS lookup time.
+			if !fqdnPattern.MatchString(variant) {
+				continue
+			}
 			result = append(result, Variation{
 				Original: domain,
 				Variant:  variant,
@@ -43,13 +48,16 @@ func Generate(domain string) ([]Variation, error) {
 	return result, nil
 }
 
+// fqdnPattern matches a fully qualified domain name: labels of letters,
+// digits and inner hyphens, followed by an alphabetic TLD.
+var fqdnPattern = regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$`)
+
 // normalize validates if the domain passed as parameter
 // matches the Fully Qualified Domain Name(FQDN) convention.
 // It returns the hostname part if domain describes a full
 // URI resource or same domain if it is a valid domain name,
 // otherwise it returns an error.
 func normalize(domain string) (string, error) {
-	fqdn := regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$`)
 
 	ndomain := domain
 
@@ -69,7 +77,7 @@ func normalize(domain string) (string, error) {
 		return "", errors.New("invalid domain name")
 	}
 
-	if !fqdn.MatchString(ndomain) {
+	if !fqdnPattern.MatchString(ndomain) {
 		return "", errors.New("invalid domain name")
 	}
 

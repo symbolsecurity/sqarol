@@ -6,7 +6,7 @@ import (
 )
 
 func TestNoInvalidVariations(t *testing.T) {
-	domains := []string{"www.brrflow.com", "billcotecpa.com", "wawand.co", "www.crc-cpa.com"}
+	domains := append([]string{"www.brrflow.com", "billcotecpa.com", "wawand.co", "www.crc-cpa.com"}, validityCorpus...)
 
 	for _, d := range domains {
 		vars, err := Generate(d)

@@ -26,6 +26,12 @@ func tldCompletion(domain string) (string, []string) {
 		index := strings.LastIndex(name, sub)
 		newDomainName := name[:index]
 		tld := name[index:]
+
+		// Skip splits that leave an empty label or one ending in "." or "-",
+		// e.g. "example.co.uk" -> "example..co" or "example-co.com" -> "example-.co".
+		if newDomainName == "" || strings.HasSuffix(newDomainName, ".") || strings.HasSuffix(newDomainName, "-") {
+			continue
+		}
 		fuzzyDomain := fmt.Sprintf("%s.%s", newDomainName, tld)
 
 		result = append(result, fuzzyDomain)
